@@ -1,0 +1,80 @@
+
+const mineflayer = require('mineflayer');
+
+const CONFIG = {
+    host: 'viladosanimes.aternos.me',
+    port: 47177,
+    username: 'VDA_BOT',
+    version: false,
+
+    chatMessages: [
+        'VDA NETWORK!',
+        'Bem-vindos ao VDA!',
+        'Aproveitem o servidor!'
+    ],
+
+    chatInterval: 120000
+};
+
+let bot;
+let messageIndex = 0;
+let chatTimer;
+
+function createBot() {
+    console.log('[VDA BOT] Conectando ao servidor...');
+
+    bot = mineflayer.createBot({
+        host: CONFIG.host,
+        port: CONFIG.port,
+        username: CONFIG.username,
+        version: CONFIG.version,
+        auth: 'offline'
+    });
+
+    bot.on('login', () => {
+        console.log('[VDA BOT] Conectado ao servidor!');
+    });
+
+    bot.on('spawn', () => {
+        console.log('[VDA BOT] Personagem apareceu no servidor!');
+
+        if (chatTimer) clearInterval(chatTimer);
+
+        chatTimer = setInterval(() => {
+            if (!bot || !bot.entity) return;
+
+            const message = CONFIG.chatMessages[messageIndex];
+
+            bot.chat(message);
+
+            console.log(`[VDA BOT] Mensagem enviada: ${message}`);
+
+            messageIndex =
+                (messageIndex + 1) % CONFIG.chatMessages.length;
+
+        }, CONFIG.chatInterval);
+    });
+
+    bot.on('chat', (username, message) => {
+        console.log(`[CHAT] ${username}: ${message}`);
+    });
+
+    bot.on('kicked', (reason) => {
+        console.log('[VDA BOT] Expulso:', reason);
+    });
+
+    bot.on('error', (err) => {
+        console.log('[VDA BOT] Erro:', err.message);
+    });
+
+    bot.on('end', () => {
+        console.log('[VDA BOT] Conexão encerrada.');
+
+        if (chatTimer) {
+            clearInterval(chatTimer);
+            chatTimer = null;
+        }
+    });
+}
+
+createBot();
